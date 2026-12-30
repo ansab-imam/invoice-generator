@@ -65,6 +65,25 @@ test('fixed discount is spread across lines in proportion and adds up exactly', 
   assert.equal(t.total, 309.33);
 });
 
+test('discount shares are never negative or larger than their line', () => {
+  const small = calculateTotals({
+    items: Array.from({ length: 4 }, () => ({ quantity: 1, unitPrice: 100 })),
+    discount: { type: 'fixed', value: 0.02 }
+  });
+  assert.deepEqual(small.lines.map((l) => l.discount), [0.01, 0.01, 0, 0]);
+
+  // Thirty shares of 3.333 round down, leaving more than the 0.01 last line can take.
+  const tinyLast = calculateTotals({
+    items: Array.from({ length: 30 }, () => ({ quantity: 1, unitPrice: 10 }))
+      .concat({ quantity: 1, unitPrice: 0.01, taxRate: 20 }),
+    discount: { type: 'fixed', value: 10 }
+  });
+  assert.equal(tinyLast.lines[30].discount, 0.01);
+  assert.equal(tinyLast.tax, 0);
+  assert.equal(round2(tinyLast.lines.reduce((sum, l) => sum + l.discount, 0)), 10);
+  assert.ok(tinyLast.lines.every((l) => l.discount >= 0 && l.discount <= l.amount));
+});
+
 test('discount is capped at the subtotal and percent at 100', () => {
   const fixed = calculateTotals({ items: [{ quantity: 1, unitPrice: 40 }], discount: { type: 'fixed', value: 99 } });
   assert.equal(fixed.discount, 40);

@@ -43,7 +43,7 @@ All money maths lives in [`invoice-math.js`](invoice-math.js) and is covered by 
 
 1. **Line amount** = quantity × unit price, rounded to 2 decimals.
 2. **Subtotal** = sum of the rounded line amounts.
-3. **Discount** is applied **before tax**. A percentage discount is a percentage of the subtotal; a fixed discount is an amount. Either is capped at the subtotal. The discount is shared across lines in proportion to their amounts, so each line is taxed on what the client actually pays for it. Any rounding remainder goes to the last line, so the shares always add up to the discount exactly.
+3. **Discount** is applied **before tax**. A percentage discount is a percentage of the subtotal; a fixed discount is an amount. Either is capped at the subtotal. The discount is shared across lines in proportion to their amounts, so each line is taxed on what the client actually pays for it. Any rounding remainder goes to the last line that has room for it, so the shares always add up to the discount exactly and no line is discounted below zero.
 4. **Line tax** = (line amount − its discount share) × tax %, rounded to 2 decimals. **Tax** is the sum of line taxes.
 5. **Shipping** is added after tax and is not taxed.
 6. **Total** = subtotal − discount + tax + shipping.

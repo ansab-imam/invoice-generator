@@ -7,8 +7,9 @@
  *  3. The invoice discount (percent or fixed) is applied BEFORE tax. It is
  *     spread across lines in proportion to their amount so each line's tax is
  *     charged on what the customer actually pays for that line. The last
- *     taxable line absorbs any rounding remainder so the pieces always add up
- *     to the discount exactly.
+ *     line with an amount absorbs any rounding remainder so the pieces always
+ *     add up to the discount exactly. A line's share is never negative and
+ *     never more than the line amount.
  *  4. Line tax = discounted line amount x tax %, rounded to 2 decimals.
  *  5. Shipping is added after tax and is not taxed.
  *  6. Total = subtotal - discount + tax + shipping.
@@ -65,16 +66,17 @@
     const discount = discountAmount(subtotal, invoice && invoice.discount);
 
     if (discount > 0 && subtotal > 0) {
-      let allocated = 0;
-      let lastIndex = -1;
-      lines.forEach(function (line, i) { if (line.amount > 0) lastIndex = i; });
-      lines.forEach(function (line, i) {
-        if (line.amount <= 0) return;
-        line.discount = i === lastIndex
-          ? round2(discount - allocated)
-          : round2(discount * (line.amount / subtotal));
-        allocated = round2(allocated + line.discount);
+      let remaining = discount;
+      lines.forEach(function (line) {
+        line.discount = Math.min(round2(discount * (line.amount / subtotal)), remaining);
+        remaining = round2(remaining - line.discount);
       });
+      // Hand out what rounding left over, starting from the last line with room for it.
+      for (let i = lines.length - 1; i >= 0 && remaining > 0; i--) {
+        const extra = Math.min(remaining, round2(lines[i].amount - lines[i].discount));
+        lines[i].discount = round2(lines[i].discount + extra);
+        remaining = round2(remaining - extra);
+      }
     }
 
     lines.forEach(function (line) {
